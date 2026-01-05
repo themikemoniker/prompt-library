@@ -1,0 +1,206 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum PromptVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum PromptType {
+  SINGLE
+  CHAT
+}
+
+model User {
+  id            String          @id @default(cuid())
+  name          String?
+  email         String?         @unique
+  emailVerified DateTime?
+  image         String?
+  role          Role            @default(USER)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  prompts       Prompt[]        @relation("PromptOwner")
+  ratings       PromptRating[]
+  comments      PromptComment[]
+  createdTags   Tag[]          @relation("TagCreator")
+  promptReports PromptReport[]
+  commentReports CommentReport[]
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Prompt {
+  id             String           @id @default(cuid())
+  title          String
+  summary        String?
+  content        String
+  visibility     PromptVisibility @default(PUBLIC)
+  promptType     PromptType       @default(SINGLE)
+  messages       Json?
+  modelProvider  String?
+  modelType      String?
+  modelName      String?
+  modelVersion   String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  editedAt       DateTime?
+  ownerId        String
+
+  owner    User          @relation("PromptOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  stats    PromptStats?
+  ratings  PromptRating[]
+  comments PromptComment[]
+  tags     PromptTag[]
+  reports  PromptReport[]
+
+  @@index([visibility, createdAt])
+  @@index([ownerId, visibility])
+}
+
+model PromptStats {
+  id                  String @id @default(cuid())
+  promptId            String @unique
+  avgRatingHalf       Int    @default(0)
+  ratingCount         Int    @default(0)
+  recentAvgRatingHalf Int    @default(0)
+  recentRatingCount   Int    @default(0)
+  updatedAt           DateTime @updatedAt
+
+  prompt Prompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+}
+
+model PromptRating {
+  id         String   @id @default(cuid())
+  promptId   String
+  userId     String
+  ratingHalf Int
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  prompt Prompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([promptId, userId])
+  @@index([userId])
+}
+
+model PromptComment {
+  id        String         @id @default(cuid())
+  promptId  String
+  userId    String
+  parentId  String?
+  depth     Int
+  content   String
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  deletedAt DateTime?
+
+  prompt Prompt        @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  user   User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parent PromptComment? @relation("CommentChildren", fields: [parentId], references: [id], onDelete: Cascade)
+  replies PromptComment[] @relation("CommentChildren")
+  reports CommentReport[]
+
+  @@index([promptId, parentId])
+}
+
+model Tag {
+  id           String      @id @default(cuid())
+  name         String
+  slug         String      @unique
+  description  String?
+  createdAt    DateTime    @default(now())
+  createdById  String?
+
+  creator User? @relation("TagCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  prompts PromptTag[]
+
+  @@unique([name])
+}
+
+model PromptTag {
+  promptId String
+  tagId    String
+
+  prompt Prompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([promptId, tagId])
+}
+
+model PromptReport {
+  id        String   @id @default(cuid())
+  promptId  String
+  userId    String
+  reason    String
+  createdAt DateTime @default(now())
+
+  prompt Prompt @relation(fields: [promptId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([promptId, userId])
+  @@unique([promptId, userId])
+}
+
+model CommentReport {
+  id         String   @id @default(cuid())
+  commentId  String
+  userId     String
+  reason     String
+  createdAt  DateTime @default(now())
+
+  comment PromptComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user    User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([commentId, userId])
+  @@unique([commentId, userId])
+}
