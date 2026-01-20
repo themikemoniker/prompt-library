@@ -1,0 +1,20 @@
+# Copy this file to terraform.tfvars and fill in your values
+# terraform.tfvars is gitignored and should not be committed
+
+# Required: Your GCP project ID
+project_id = "your-gcp-project-id"
+
+# Required: Your domain name (must be configured in Cloudflare)
+domain = "prompts.example.com"
+
+# Required: Email for Let's Encrypt certificate notifications
+email = "you@example.com"
+
+# Required: Your SSH public key (contents of ~/.ssh/id_rsa.pub or similar)
+ssh_public_key = "ssh-rsa AAAA... your-email@example.com"
+
+# Optional: Override defaults if needed
+# region       = "us-central1"
+# zone         = "us-central1-a"
+# machine_type = "e2-micro"
+# ssh_username = "deploy"

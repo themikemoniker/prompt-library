@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Terraform / OpenTofu (infrastructure folder has its own .gitignore for more specifics)
+infrastructure/.terraform/
+infrastructure/*.tfstate
+infrastructure/*.tfstate.*
+infrastructure/*.tfvars
+!infrastructure/terraform.tfvars.example
+infrastructure/.terraform.lock.hcl
